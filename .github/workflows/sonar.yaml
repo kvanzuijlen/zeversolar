@@ -5,12 +5,24 @@ on:
     types:
       - completed
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   sonar:
     name: SonarQube Scan
     runs-on: ubuntu-latest
     if: github.event.workflow_run.conclusion == 'success'
     steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ${{ github.event.workflow_run.head_repository.full_name }}
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Download CI artifacts
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -23,23 +35,26 @@ jobs:
         id: pr-info
         run: |
           if [ -f ci-artifacts/pr-number.txt ]; then
-            echo "pr_number=$(cat ci-artifacts/pr-number.txt)" >> $GITHUB_OUTPUT
-            echo "pr_base=$(cat ci-artifacts/pr-base.txt)" >> $GITHUB_OUTPUT
-            echo "pr_head=$(cat ci-artifacts/pr-head.txt)" >> $GITHUB_OUTPUT
+            pr_number=$(tr -d '\r\n' < ci-artifacts/pr-number.txt)
+            pr_base=$(tr -d '\r\n' < ci-artifacts/pr-base.txt)
+            pr_head=$(tr -d '\r\n' < ci-artifacts/pr-head.txt)
+            if [[ "$pr_number" =~ ^[0-9]+$ ]] && [[ "$pr_base" =~ ^[A-Za-z0-9._/-]+$ ]] && [[ "$pr_head" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+              echo "pr_number=$pr_number" >> "$GITHUB_OUTPUT"
+              echo "pr_base=$pr_base" >> "$GITHUB_OUTPUT"
+              echo "pr_head=$pr_head" >> "$GITHUB_OUTPUT"
+            else
+              echo "Invalid PR metadata in artifacts" >&2
+              exit 1
+            fi
           fi
 
-      - name: Checkout code
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          repository: ${{ github.event.workflow_run.head_repository.full_name }}
-          ref: ${{ github.event.workflow_run.head_branch }}
-          fetch-depth: 0
-
       - name: Move coverage to root
-        run: cp ci-artifacts/coverage.xml .
+        run: |
+          cp ci-artifacts/coverage.xml .
+          rm -rf ci-artifacts
 
       - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@7006c4492b2e0ee0f816d36501671557c97f5995 # v8.1.0
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
@@ -48,7 +63,7 @@ jobs:
             ${{ steps.pr-info.outputs.pr_number && format('-Dsonar.pullrequest.key={0} -Dsonar.pullrequest.branch={1} -Dsonar.pullrequest.base={2}', steps.pr-info.outputs.pr_number, steps.pr-info.outputs.pr_head, steps.pr-info.outputs.pr_base) || '' }}
 
       - name: SonarQube Quality Gate check
-        uses: sonarsource/sonarqube-quality-gate-action@cf038b0e0cdecfa9e56c198bbb7d21d751d62c3b # v1.2.0
+        uses: sonarsource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa # v1.2.1
         timeout-minutes: 5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

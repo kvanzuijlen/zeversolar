@@ -5,6 +5,10 @@ on:
       - main
   pull_request:
     types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
 jobs:
   ci:
     name: CI
@@ -12,13 +16,13 @@ jobs:
       POETRY_VERSION: 2.4.1 # renovate: datasource=github-tags depName=python-poetry/poetry
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0 # Shallow clones should be disabled for a better relevancy of analysis
       - name: Install poetry
         run: pipx install poetry==${{ env.POETRY_VERSION }}
       - name: Setup Python
-        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: "pyproject.toml"
           cache: poetry
@@ -26,10 +30,14 @@ jobs:
       - run: poetry run pytest tests/ --cov=. --cov-report xml
       - name: Save PR information
         if: github.event_name == 'pull_request'
+        env:
+          PR_NUMBER: ${{ github.event.number }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD: ${{ github.event.pull_request.head.ref }}
         run: |
-          echo ${{ github.event.number }} > pr-number.txt
-          echo ${{ github.event.pull_request.base.ref }} > pr-base.txt
-          echo ${{ github.event.pull_request.head.ref }} > pr-head.txt
+          printf '%s\n' "$PR_NUMBER" > pr-number.txt
+          printf '%s\n' "$PR_BASE" > pr-base.txt
+          printf '%s\n' "$PR_HEAD" > pr-head.txt
       - name: Upload artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

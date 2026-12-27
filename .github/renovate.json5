@@ -7,10 +7,10 @@
     {
       customType: "regex",
       matchStrings: [
-        ".*?_VERSION: (?<currentValue>.*) # renovate: datasource=(?<datasource>.+) depName=(?<depName>.+)",
+        ".*?_VERSION:\\s*(?<currentValue>[^\\s#]+)\\s+# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)",
       ],
       managerFilePatterns: [
-        "/^\\.github/workflows/.+\\.ya?ml$/",
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/",
       ]
     },
   ],
