@@ -18,7 +18,7 @@ permissions:
 jobs:
   publish:
     env:
-      POETRY_VERSION: 2.4.1 # renovate: datasource=github-tags depName=python-poetry/poetry
+      POETRY_VERSION: 2.5.3 # renovate: datasource=github-tags depName=python-poetry/poetry
 
     runs-on: ubuntu-latest
 
