@@ -11,6 +11,7 @@ import retry
 import requests
 
 from zeversolar.exceptions import (
+    ZeverSolarConnectionError,
     ZeverSolarError,
     ZeverSolarHTTPError,
     ZeverSolarHTTPNotFound,
@@ -122,20 +123,25 @@ class ZeverSolarParser:
             raise ZeverSolarInvalidData()
 
         index = Values.INVERTERS.value
+        if index >= len(response_parts):
+            raise ZeverSolarInvalidData()
 
         serial_number = response_parts[index]
         index += 1
 
-        try:
-            pac = Watt(int(response_parts[index]))
-        except ValueError:
-            # ? = response_parts[index]
-            index += 1
+        # Skip optional inverter model/version token(s) before pac (e.g. "V610-01037-04" or "ZL 3000S")
+        while index < len(response_parts):
             try:
                 pac = Watt(int(response_parts[index]))
-            except ValueError as exception:
-                raise ZeverSolarInvalidData() from exception
+                break
+            except ValueError:
+                index += 1
+        else:
+            raise ZeverSolarInvalidData()
         index += 1
+
+        if index + 2 >= len(response_parts):
+            raise ZeverSolarInvalidData()
 
         try:
             energy_today = kWh(self._fix_leading_zero(response_parts[index]))
@@ -173,7 +179,7 @@ class ZeverSolarParser:
     @staticmethod
     def _fix_leading_zero(string_value: str) -> float:
         split_values = string_value.split(".")
-        if len(decimals := split_values[1]) == 1:
+        if len(split_values) == 2 and len(decimals := split_values[1]) == 1:
             string_value = f"{split_values[0]}.0{decimals}"
         return float(string_value)
 
@@ -182,20 +188,24 @@ class ZeverSolarClient:
     def __init__(self, host: str):
         if "http" not in host:
             # noinspection HttpUrlsUsage
-            host = f"http://{host}"
+            host = f"http://{host}"  # NOSONAR — local inverter CGI only supports plain HTTP
         self.host = urllib.parse.urlparse(url=host).netloc.strip("/")
         self._timeout = timedelta(seconds=10).total_seconds()
         self._serial_number: typing.Optional[str] = None
         self._hardware_version: typing.Optional[str] = None
+        self._last_reported_datetime: typing.Optional[datetime] = None
+        self._last_energy_today: typing.Optional[kWh] = None
         self._ramp_stop: threading.Event = threading.Event()
         self._ramp_lock: threading.Lock = threading.Lock()
 
-    @retry.retry(exceptions=(ZeverSolarTimeout, ZeverSolarInvalidData), tries=3)  # pragma: no mutate
+    @retry.retry(exceptions=(ZeverSolarTimeout, ZeverSolarInvalidData), tries=3, delay=1)  # pragma: no mutate
     def get_data(self) -> ZeverSolarData:
         try:
-            response = requests.get(url=f"http://{self.host}/home.cgi", timeout=self._timeout)
+            response = requests.get(url=f"http://{self.host}/home.cgi", timeout=self._timeout)  # NOSONAR
         except requests.exceptions.Timeout as exception:
             raise ZeverSolarTimeout() from exception
+        except requests.exceptions.ConnectionError as exception:
+            raise ZeverSolarConnectionError() from exception
         except Exception as exception:
             raise ZeverSolarError() from exception
 
@@ -207,15 +217,28 @@ class ZeverSolarClient:
             raise ZeverSolarHTTPError() from exception
 
         data = ZeverSolarParser(zeversolar_response=response.text).parse()
+        if (
+            self._last_reported_datetime is not None
+            and self._last_energy_today is not None
+            and data.reported_datetime >= self._last_reported_datetime
+            and data.reported_datetime.date() == self._last_reported_datetime.date()
+            and data.energy_today < self._last_energy_today
+        ):
+            raise ZeverSolarInvalidData()
+
+        self._last_reported_datetime = data.reported_datetime
+        self._last_energy_today = data.energy_today
         self._hardware_version = data.hardware_version
         return data
 
     def get_power_limit(self) -> ZeverSolarPowerLimitData:
         """Read current power limit from adv.cgi. Works on M10 and M11."""
         try:
-            response = requests.get(url=f"http://{self.host}/adv.cgi", timeout=self._timeout)
+            response = requests.get(url=f"http://{self.host}/adv.cgi", timeout=self._timeout)  # NOSONAR
         except requests.exceptions.Timeout as exception:
             raise ZeverSolarTimeout() from exception
+        except requests.exceptions.ConnectionError as exception:
+            raise ZeverSolarConnectionError() from exception
         except Exception as exception:
             raise ZeverSolarError() from exception
 
@@ -330,7 +353,7 @@ class ZeverSolarClient:
         }
         try:
             response = requests.post(
-                url=f"http://{self.host}/{endpoint}",
+                url=f"http://{self.host}/{endpoint}",  # NOSONAR
                 data=data,
                 timeout=self._timeout,
             )
@@ -386,12 +409,14 @@ class ZeverSolarClient:
 
         try:
             response = requests.post(
-                url=f"http://{self.host}/inv_ctrl.cgi",
+                url=f"http://{self.host}/inv_ctrl.cgi",  # NOSONAR
                 data={'sn': self._serial_number, 'mode': mode.value},
                 timeout=self._timeout,
             )
         except requests.exceptions.Timeout as exception:
             raise ZeverSolarTimeout() from exception
+        except requests.exceptions.ConnectionError as exception:
+            raise ZeverSolarConnectionError() from exception
         except Exception as exception:
             raise ZeverSolarError() from exception
 

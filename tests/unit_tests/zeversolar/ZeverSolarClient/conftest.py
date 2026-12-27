@@ -11,7 +11,7 @@ def patch_retry(mocker: MockFixture):
     mocker.patch('retry.api.__retry_internal', no_retries)
 
 
-@pytest.fixture()
+@pytest.fixture
 def instance(mocker: MockFixture):
     from datetime import timedelta
     from zeversolar import ZeverSolarClient
@@ -20,6 +20,8 @@ def instance(mocker: MockFixture):
         "_serial_number": None,
         "_timeout": mocker.Mock(spec=timedelta),
         "_hardware_version": None,
+        "_last_reported_datetime": None,
+        "_last_energy_today": None,
         "_ramp_stop": threading.Event(),
         "_ramp_lock": threading.Lock(),
     })

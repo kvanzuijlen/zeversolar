@@ -21,6 +21,8 @@ def test___init__(mocker: pytest_mock.MockerFixture, host: str):
     assert fake.instance._timeout == 10
     assert fake.instance._serial_number is None
     assert fake.instance._hardware_version is None
+    assert fake.instance._last_reported_datetime is None
+    assert fake.instance._last_energy_today is None
     assert isinstance(fake.instance._ramp_stop, threading.Event)
     assert type(fake.instance._ramp_lock) is type(threading.Lock())
     fake_urllib.assert_has_calls(calls=[

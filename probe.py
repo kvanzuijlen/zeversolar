@@ -3,7 +3,7 @@
 Usage:
     poetry run python probe.py <host> --basic      # Test 1: read basic inverter data
     poetry run python probe.py <host> --full       # Test 2: read all data including power limit
-    poetry run python probe.py <host> --write      # Test 3: curtail to 90%, restore to 100%
+    poetry run python probe.py <host> --write      # Test 3: curtail to 90% (or 80%), restore original
 """
 
 import sys
@@ -87,7 +87,7 @@ def test_full(host: str) -> None:
 
 
 def test_write(host: str) -> None:
-    """Test 3: curtail output to 90%, then restore to 100%."""
+    """Test 3: curtail output temporarily, then restore original limit."""
     print(f"=== Test 3: write test ({host}) ===\n")
     client = ZeverSolarClient(host=host)
 
@@ -95,20 +95,21 @@ def test_write(host: str) -> None:
     original = client.get_power_limit()
     print_fields(original)
 
-    print("\n--- Curtailing to 90% ---")
+    target = 90 if original.limit_pct != 90 else 80
+    print(f"\n--- Curtailing to {target}% ---")
     try:
-        client.set_power_limit(90)
-        if wait_for_limit(client, 90):
-            print("  Curtail to 90% verified ✓")
+        client.set_power_limit(target)
+        if wait_for_limit(client, target):
+            print(f"  Curtail to {target}% verified ✓")
         else:
-            print("  WARNING: timed out waiting for 90%")
+            print(f"  WARNING: timed out waiting for {target}%")
     finally:
-        print("\n--- Restoring to 100% ---")
-        client.set_power_limit(100)
-        if wait_for_limit(client, 100):
-            print("  Restore to 100% verified ✓")
+        print(f"\n--- Restoring to {original.limit_pct}% ---")
+        client.set_power_limit(original.limit_pct)
+        if wait_for_limit(client, original.limit_pct):
+            print(f"  Restore to {original.limit_pct}% verified ✓")
         else:
-            print("  WARNING: restore timed out")
+            print(f"  WARNING: restore timed out (readback may not be {original.limit_pct}%)")
 
     print("\nTest 3 passed ✓")
 

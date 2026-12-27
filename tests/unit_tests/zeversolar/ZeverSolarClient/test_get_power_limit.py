@@ -7,6 +7,7 @@ from pytest_mock import MockFixture
 
 from zeversolar import PowerLimitMode, ZeverSolarPowerLimitData
 from zeversolar.exceptions import (
+    ZeverSolarConnectionError,
     ZeverSolarError,
     ZeverSolarHTTPError,
     ZeverSolarInvalidData,
@@ -50,6 +51,7 @@ def test_get_power_limit(mocker: MockFixture, instance: Mock):
     argvalues=(
         (Exception, None, ZeverSolarError),
         (requests.exceptions.Timeout, None, ZeverSolarTimeout),
+        (requests.exceptions.ConnectionError, None, ZeverSolarConnectionError),
         (requests.exceptions.HTTPError, 404, ZeverSolarPowerLimitNotSupported),
         (requests.exceptions.HTTPError, 500, ZeverSolarHTTPError),
     ),
