@@ -13,7 +13,7 @@ jobs:
   ci:
     name: CI
     env:
-      POETRY_VERSION: 2.4.1 # renovate: datasource=github-tags depName=python-poetry/poetry
+      POETRY_VERSION: 2.5.3 # renovate: datasource=github-tags depName=python-poetry/poetry
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -52,7 +52,7 @@ jobs:
   test-matrix:
     name: Test Python ${{ matrix.python-version }}
     env:
-      POETRY_VERSION: 2.4.1 # renovate: datasource=github-tags depName=python-poetry/poetry
+      POETRY_VERSION: 2.5.3 # renovate: datasource=github-tags depName=python-poetry/poetry
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
