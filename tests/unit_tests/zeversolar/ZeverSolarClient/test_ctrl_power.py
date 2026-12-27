@@ -1,6 +1,5 @@
 import pytest
 import requests
-import typing
 from unittest.mock import call, Mock
 
 from pytest_mock import MockFixture
@@ -19,7 +18,7 @@ from zeversolar.exceptions import (
     argnames=("power_mode", "power_mode_value"),
     argvalues=((PowerMode.ON, 0), (PowerMode.OFF, 1)),
 )
-def test_ctrl_power(mocker: MockFixture, instance: Mock, power_mode: PowerMode, power_mode_value: int):
+def test_ctrl_power(mocker: MockFixture, instance: Mock, power_mode: PowerMode, power_mode_value: int) -> None:
     patched_post = mocker.patch("zeversolar.requests.post")
     from zeversolar import ZeverSolarClient
     fake = mocker.Mock(**{
@@ -74,11 +73,11 @@ def test_ctrl_power(mocker: MockFixture, instance: Mock, power_mode: PowerMode, 
     ))
 def test_ctrl_power_exception(
         mocker: MockFixture,
-        requests_side_effect: requests.exceptions.RequestException,
-        response_status: typing.Optional[int],
+        requests_side_effect: type[Exception],
+        response_status: int | None,
         expected_exception: type[Exception],
         instance: Mock,
-):
+) -> None:
     patched_post = mocker.patch("zeversolar.requests.post")
     if response_status is None:
         patched_post.side_effect = [requests_side_effect]

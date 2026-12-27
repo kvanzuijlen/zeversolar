@@ -1,6 +1,5 @@
 import pytest
 import requests
-import typing
 from unittest.mock import call, Mock
 
 from pytest_mock import MockFixture
@@ -30,7 +29,7 @@ _ADV_CGI_RESPONSE = "\n".join([
 ])
 
 
-def test_get_power_limit(mocker: MockFixture, instance: Mock):
+def test_get_power_limit(mocker: MockFixture, instance: Mock) -> None:
     patched_get = mocker.patch("zeversolar.requests.get")
     patched_get.return_value.text = _ADV_CGI_RESPONSE
 
@@ -59,10 +58,10 @@ def test_get_power_limit(mocker: MockFixture, instance: Mock):
 def test_get_power_limit_exception(
     mocker: MockFixture,
     requests_side_effect: type[Exception],
-    response_status: typing.Optional[int],
+    response_status: int | None,
     expected_exception: type[Exception],
     instance: Mock,
-):
+) -> None:
     patched_get = mocker.patch("zeversolar.requests.get")
     if response_status is None:
         patched_get.side_effect = [requests_side_effect]
@@ -77,7 +76,7 @@ def test_get_power_limit_exception(
         ZeverSolarClient.get_power_limit(self=fake.instance)
 
 
-def test_get_power_limit_invalid_data_too_few_lines(mocker: MockFixture, instance: Mock):
+def test_get_power_limit_invalid_data_too_few_lines(mocker: MockFixture, instance: Mock) -> None:
     patched_get = mocker.patch("zeversolar.requests.get")
     patched_get.return_value.text = "too\nfew\nlines"
 
@@ -99,7 +98,7 @@ def test_get_power_limit_invalid_data_unparseable_fields(
     mocker: MockFixture,
     instance: Mock,
     bad_response: str,
-):
+) -> None:
     patched_get = mocker.patch("zeversolar.requests.get")
     patched_get.return_value.text = bad_response
 

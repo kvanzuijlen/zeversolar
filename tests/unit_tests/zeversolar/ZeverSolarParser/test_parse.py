@@ -157,7 +157,7 @@ def test_parse(
         mocker: MockFixture,
         zeversolar_response: str,
         expected_result: ZeverSolarTestData,
-):
+) -> None:
     from zeversolar import ZeverSolarParser, ZeverSolarData, StatusEnum
     fake = mocker.Mock(**{
         "instance": mocker.Mock(spec=ZeverSolarParser, **{
@@ -267,10 +267,10 @@ def test_parse_invalid_response(
         mocker: MockFixture,
         zeversolar_response: str,
         expected_exception: type[Exception],
-        fix_leading_zero_side_effect: type[Exception],
+        fix_leading_zero_side_effect: type[Exception] | None,
         invalid_date: bool,
         strptime_called: bool,
-):
+) -> None:
     mock_datetime = mocker.patch("zeversolar.datetime")
     if invalid_date:
         mock_datetime.strptime.side_effect = [ValueError]

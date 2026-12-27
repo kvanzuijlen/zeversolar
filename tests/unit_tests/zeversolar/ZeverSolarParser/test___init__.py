@@ -1,7 +1,7 @@
 import pytest_mock
 
 
-def test___init__(mocker: pytest_mock.MockerFixture):
+def test___init__(mocker: pytest_mock.MockerFixture) -> None:
     from zeversolar import ZeverSolarParser
     fake = mocker.Mock(**{
         "instance": mocker.Mock(spec=ZeverSolarParser),

@@ -1,3 +1,4 @@
+from collections.abc import Callable
 import threading
 from unittest.mock import Mock, call
 
@@ -11,7 +12,13 @@ def _make_power_limit_data(limit_pct: int) -> ZeverSolarPowerLimitData:
     return ZeverSolarPowerLimitData(mode=PowerLimitMode.PERCENTAGE, limit_pct=limit_pct)
 
 
-def _run_do_ramp(client_instance, limit_pct, ramp_rate=None, on_step=None, stop=None):
+def _run_do_ramp(
+    client_instance: Mock,
+    limit_pct: int,
+    ramp_rate: int | None = None,
+    on_step: Callable[[int], None] | None = None,
+    stop: threading.Event | None = None,
+) -> None:
     """Call _do_ramp directly in the test thread with a fresh stop event."""
     from zeversolar import ZeverSolarClient
     stop = stop or threading.Event()
@@ -26,7 +33,7 @@ def _run_do_ramp(client_instance, limit_pct, ramp_rate=None, on_step=None, stop=
 
 # --- set_power_limit: threading behaviour ---
 
-def test_set_power_limit_returns_immediately(mocker: MockFixture, instance: Mock):
+def test_set_power_limit_returns_immediately(mocker: MockFixture, instance: Mock) -> None:
     """set_power_limit starts a thread and returns without waiting."""
     mocker.patch("zeversolar.threading.Thread")
     from zeversolar import ZeverSolarClient
@@ -36,7 +43,7 @@ def test_set_power_limit_returns_immediately(mocker: MockFixture, instance: Mock
     # If we get here the call did not block
 
 
-def test_set_power_limit_cancels_previous_ramp(mocker: MockFixture, instance: Mock):
+def test_set_power_limit_cancels_previous_ramp(mocker: MockFixture, instance: Mock) -> None:
     """A second call signals the first ramp's stop event before starting a new thread."""
     mocker.patch("zeversolar.threading.Thread")
     from zeversolar import ZeverSolarClient
@@ -51,7 +58,7 @@ def test_set_power_limit_cancels_previous_ramp(mocker: MockFixture, instance: Mo
 
 # --- _do_ramp: ramp logic ---
 
-def test_do_ramp_no_change(mocker: MockFixture, instance: Mock):
+def test_do_ramp_no_change(mocker: MockFixture, instance: Mock) -> None:
     """No writes when current == target."""
     mocker.patch("zeversolar.threading.Event.wait")
     from zeversolar import ZeverSolarClient
@@ -63,7 +70,7 @@ def test_do_ramp_no_change(mocker: MockFixture, instance: Mock):
     fake.instance._write_power_limit.assert_not_called()
 
 
-def test_do_ramp_ramp_up(mocker: MockFixture, instance: Mock):
+def test_do_ramp_ramp_up(mocker: MockFixture, instance: Mock) -> None:
     """Ramping up from 30% to 50% writes two 10% steps, waits RAMP_RATE_UP between them."""
     patched_wait = mocker.patch("zeversolar.threading.Event.wait")
     from zeversolar import ZeverSolarClient
@@ -76,7 +83,7 @@ def test_do_ramp_ramp_up(mocker: MockFixture, instance: Mock):
     patched_wait.assert_called_once_with(timeout=RAMP_RATE_UP)
 
 
-def test_do_ramp_ramp_down(mocker: MockFixture, instance: Mock):
+def test_do_ramp_ramp_down(mocker: MockFixture, instance: Mock) -> None:
     """Ramping down from 80% to 60% writes two 10% steps, waits RAMP_RATE_DOWN between them."""
     patched_wait = mocker.patch("zeversolar.threading.Event.wait")
     from zeversolar import ZeverSolarClient
@@ -89,7 +96,7 @@ def test_do_ramp_ramp_down(mocker: MockFixture, instance: Mock):
     patched_wait.assert_called_once_with(timeout=RAMP_RATE_DOWN)
 
 
-def test_do_ramp_ramp_rate_controls_step_size(mocker: MockFixture, instance: Mock):
+def test_do_ramp_ramp_rate_controls_step_size(mocker: MockFixture, instance: Mock) -> None:
     """ramp_rate=5 gives finer 5% steps."""
     mocker.patch("zeversolar.threading.Event.wait")
     from zeversolar import ZeverSolarClient
@@ -103,7 +110,7 @@ def test_do_ramp_ramp_rate_controls_step_size(mocker: MockFixture, instance: Moc
     ]
 
 
-def test_do_ramp_ramp_rate_100_jumps_directly(mocker: MockFixture, instance: Mock):
+def test_do_ramp_ramp_rate_100_jumps_directly(mocker: MockFixture, instance: Mock) -> None:
     """ramp_rate=100 results in a single write — no sleep."""
     patched_wait = mocker.patch("zeversolar.threading.Event.wait")
     from zeversolar import ZeverSolarClient
@@ -116,7 +123,7 @@ def test_do_ramp_ramp_rate_100_jumps_directly(mocker: MockFixture, instance: Moc
     patched_wait.assert_not_called()
 
 
-def test_do_ramp_clamps_to_minimum(mocker: MockFixture, instance: Mock):
+def test_do_ramp_clamps_to_minimum(mocker: MockFixture, instance: Mock) -> None:
     """Target below MINIMUM_LIMIT is clamped."""
     mocker.patch("zeversolar.threading.Event.wait")
     from zeversolar import ZeverSolarClient
@@ -129,7 +136,7 @@ def test_do_ramp_clamps_to_minimum(mocker: MockFixture, instance: Mock):
     assert last_call == call(MINIMUM_LIMIT)
 
 
-def test_do_ramp_clamps_to_maximum(mocker: MockFixture, instance: Mock):
+def test_do_ramp_clamps_to_maximum(mocker: MockFixture, instance: Mock) -> None:
     """Target above 100 is clamped to 100."""
     mocker.patch("zeversolar.threading.Event.wait")
     from zeversolar import ZeverSolarClient
@@ -142,7 +149,7 @@ def test_do_ramp_clamps_to_maximum(mocker: MockFixture, instance: Mock):
     assert last_call == call(100)
 
 
-def test_do_ramp_on_step_called(mocker: MockFixture, instance: Mock):
+def test_do_ramp_on_step_called(mocker: MockFixture, instance: Mock) -> None:
     """on_step is called after each write with the new value."""
     mocker.patch("zeversolar.threading.Event.wait")
     from zeversolar import ZeverSolarClient
@@ -155,7 +162,7 @@ def test_do_ramp_on_step_called(mocker: MockFixture, instance: Mock):
     assert on_step.call_args_list == [call(40), call(50)]
 
 
-def test_do_ramp_write_failure_propagates(mocker: MockFixture, instance: Mock):
+def test_do_ramp_write_failure_propagates(mocker: MockFixture, instance: Mock) -> None:
     """If _write_power_limit raises mid-ramp the exception propagates out of the thread."""
     mocker.patch("zeversolar.threading.Event.wait")
     from zeversolar import ZeverSolarClient
@@ -171,7 +178,7 @@ def test_do_ramp_write_failure_propagates(mocker: MockFixture, instance: Mock):
     assert fake.instance._write_power_limit.call_count == 1
 
 
-def test_do_ramp_stops_when_event_set(mocker: MockFixture, instance: Mock):
+def test_do_ramp_stops_when_event_set(mocker: MockFixture, instance: Mock) -> None:
     """Ramp exits cleanly after the current step when stop event is set."""
     mocker.patch("zeversolar.threading.Event.wait")
     from zeversolar import ZeverSolarClient

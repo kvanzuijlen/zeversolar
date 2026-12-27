@@ -4,7 +4,7 @@ import pytest
 from pytest_mock import MockFixture
 
 
-def test_power_off_m10(mocker: MockFixture):
+def test_power_off_m10(mocker: MockFixture) -> None:
     """M10: delegates to ctrl_power and returns PowerMode."""
     from zeversolar import ZeverSolarClient, PowerMode
     fake = mocker.Mock(instance=mocker.Mock(spec=ZeverSolarClient))
@@ -16,7 +16,7 @@ def test_power_off_m10(mocker: MockFixture):
     assert result is fake.instance.ctrl_power.return_value
 
 
-def test_power_off_m11(mocker: MockFixture):
+def test_power_off_m11(mocker: MockFixture) -> None:
     """M11: ramps to MINIMUM_LIMIT via set_power_limit, returns None."""
     from zeversolar import ZeverSolarClient, MINIMUM_LIMIT
     fake = mocker.Mock(instance=mocker.Mock(spec=ZeverSolarClient))
