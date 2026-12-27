@@ -1,11 +1,10 @@
 import dataclasses
 import threading
-import time
-import typing
 import urllib.parse
 from collections.abc import Callable
 from datetime import datetime, timedelta
-from enum import Enum, IntEnum
+from enum import IntEnum, StrEnum
+from typing import Final, NewType
 
 import retry
 import requests
@@ -20,13 +19,37 @@ from zeversolar.exceptions import (
     ZeverSolarTimeout,
 )
 
-kWh = typing.NewType("kWh", float)  # pragma: no mutate
-Watt = typing.NewType("Watt", int)  # pragma: no mutate
+__all__ = [
+    "MINIMUM_LIMIT",
+    "RAMP_RATE_DOWN",
+    "RAMP_RATE_UP",
+    "RAMP_STEP",
+    "PowerLimitMode",
+    "PowerMode",
+    "StatusEnum",
+    "Values",
+    "Watt",
+    "ZeverSolarClient",
+    "ZeverSolarConnectionError",
+    "ZeverSolarData",
+    "ZeverSolarError",
+    "ZeverSolarHTTPError",
+    "ZeverSolarHTTPNotFound",
+    "ZeverSolarInvalidData",
+    "ZeverSolarParser",
+    "ZeverSolarPowerLimitData",
+    "ZeverSolarPowerLimitNotSupported",
+    "ZeverSolarTimeout",
+    "kWh",
+]
 
-MINIMUM_LIMIT: int = 5    # % — inverter won't accept lower
-RAMP_STEP: int = 10       # % per ramp step
-RAMP_RATE_UP: int = 10    # seconds between steps when increasing output
-RAMP_RATE_DOWN: int = 20  # seconds between steps when decreasing output
+kWh = NewType("kWh", float)  # pragma: no mutate
+Watt = NewType("Watt", int)  # pragma: no mutate
+
+MINIMUM_LIMIT: Final = 5    # % — inverter won't accept lower
+RAMP_STEP: Final = 10       # % per ramp step
+RAMP_RATE_UP: Final = 10    # seconds between steps when increasing output
+RAMP_RATE_DOWN: Final = 20  # seconds between steps when decreasing output
 
 
 class PowerMode(IntEnum):
@@ -55,12 +78,12 @@ class Values(IntEnum):
     INVERTERS = 10             # start of inverter data
 
 
-class StatusEnum(Enum):
+class StatusEnum(StrEnum):
     OK = "OK"
     ERROR = "ERROR"
 
 
-@dataclasses.dataclass
+@dataclasses.dataclass(slots=True)
 class ZeverSolarData:
     wifi_enabled: bool
     serial_or_registry_id: str
@@ -77,7 +100,7 @@ class ZeverSolarData:
     meter_status: StatusEnum
 
 
-@dataclasses.dataclass
+@dataclasses.dataclass(slots=True)
 class ZeverSolarPowerLimitData:
     mode: PowerLimitMode
     limit_pct: int
@@ -191,10 +214,10 @@ class ZeverSolarClient:
             host = f"http://{host}"  # NOSONAR — local inverter CGI only supports plain HTTP
         self.host = urllib.parse.urlparse(url=host).netloc.strip("/")
         self._timeout = timedelta(seconds=10).total_seconds()
-        self._serial_number: typing.Optional[str] = None
-        self._hardware_version: typing.Optional[str] = None
-        self._last_reported_datetime: typing.Optional[datetime] = None
-        self._last_energy_today: typing.Optional[kWh] = None
+        self._serial_number: str | None = None
+        self._hardware_version: str | None = None
+        self._last_reported_datetime: datetime | None = None
+        self._last_energy_today: kWh | None = None
         self._ramp_stop: threading.Event = threading.Event()
         self._ramp_lock: threading.Lock = threading.Lock()
 
