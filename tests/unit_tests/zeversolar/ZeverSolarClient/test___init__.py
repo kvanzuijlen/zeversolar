@@ -6,7 +6,7 @@ import pytest_mock
 
 
 @pytest.mark.parametrize("host", ("mock_host", "http://mock_host", "https://mock_host"))
-def test___init__(mocker: pytest_mock.MockerFixture, host: str):
+def test___init__(mocker: pytest_mock.MockerFixture, host: str) -> None:
     fake_urllib = mocker.patch("zeversolar.urllib.parse")
     from zeversolar import ZeverSolarClient
     fake = mocker.Mock(**{
@@ -41,7 +41,7 @@ def test___init__(mocker: pytest_mock.MockerFixture, host: str):
         ("", False),
     ),
 )
-def test_is_m10(mocker: pytest_mock.MockerFixture, hardware_version: str, expected: bool):
+def test_is_m10(mocker: pytest_mock.MockerFixture, hardware_version: str, expected: bool) -> None:
     from zeversolar import ZeverSolarClient
     fake = mocker.Mock(instance=mocker.Mock(spec=ZeverSolarClient))
     fake.instance._hardware_version = hardware_version
@@ -52,13 +52,13 @@ def test_is_m10(mocker: pytest_mock.MockerFixture, hardware_version: str, expect
     fake.instance.get_data.assert_not_called()
 
 
-def test_is_m10_fetches_hardware_version_when_unknown(mocker: pytest_mock.MockerFixture):
+def test_is_m10_fetches_hardware_version_when_unknown(mocker: pytest_mock.MockerFixture) -> None:
     """If _hardware_version is None, get_data() is called to populate it."""
     from zeversolar import ZeverSolarClient
     fake = mocker.Mock(instance=mocker.Mock(spec=ZeverSolarClient))
     fake.instance._hardware_version = None
 
-    def populate_hardware_version():
+    def populate_hardware_version() -> None:
         fake.instance._hardware_version = "M11"
 
     fake.instance.get_data.side_effect = populate_hardware_version

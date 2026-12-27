@@ -13,7 +13,7 @@ import urllib.parse
 
 import requests
 
-from zeversolar import ZeverSolarClient, ZeverSolarPowerLimitData
+from zeversolar import ZeverSolarClient, ZeverSolarData, ZeverSolarPowerLimitData
 from zeversolar.exceptions import ZeverSolarInvalidData, ZeverSolarPowerLimitNotSupported, ZeverSolarTimeout
 
 
@@ -26,8 +26,8 @@ def fetch_raw(host: str, path: str) -> str:
     return response.text
 
 
-def print_fields(obj: object) -> None:
-    for field in dataclasses.fields(obj):  # type: ignore[arg-type]
+def print_fields(obj: ZeverSolarData | ZeverSolarPowerLimitData) -> None:
+    for field in dataclasses.fields(obj):
         print(f"  {field.name}: {getattr(obj, field.name)}")
 
 

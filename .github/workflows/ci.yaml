@@ -27,7 +27,7 @@ jobs:
           python-version-file: "pyproject.toml"
           cache: poetry
       - run: poetry install
-      - run: poetry run mypy src
+      - run: poetry run mypy src tests probe.py
       - run: poetry run pytest tests/ --cov=. --cov-report xml
       - name: Save PR information
         if: github.event_name == 'pull_request'
@@ -68,5 +68,5 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: poetry
       - run: poetry install
-      - run: poetry run mypy src
+      - run: poetry run mypy src tests probe.py
       - run: poetry run pytest tests/

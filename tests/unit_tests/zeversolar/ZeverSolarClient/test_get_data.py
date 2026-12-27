@@ -1,7 +1,8 @@
+from collections.abc import Callable
 from datetime import datetime
+from typing import Any
 import pytest
 import requests
-import typing
 from unittest.mock import Mock, call
 
 from pytest_mock import MockFixture
@@ -17,7 +18,7 @@ from zeversolar import (
 )
 
 
-def test_get_data(mocker: MockFixture, instance: Mock):
+def test_get_data(mocker: MockFixture, instance: Mock) -> None:
     patched_get = mocker.patch("zeversolar.requests.get")
     patched_parser = mocker.patch("zeversolar.ZeverSolarParser")
     from zeversolar import ZeverSolarClient
@@ -40,7 +41,7 @@ def test_get_data(mocker: MockFixture, instance: Mock):
     ])
 
 
-def test_get_data_caches_hardware_version(mocker: MockFixture, instance: Mock):
+def test_get_data_caches_hardware_version(mocker: MockFixture, instance: Mock) -> None:
     """get_data() populates _hardware_version so set_power_limit can detect hardware."""
     mocker.patch("zeversolar.requests.get")
     patched_parser = mocker.patch("zeversolar.ZeverSolarParser")
@@ -83,11 +84,11 @@ def test_get_data_caches_hardware_version(mocker: MockFixture, instance: Mock):
     ))
 def test_get_data_exception(
         mocker: MockFixture,
-        requests_side_effect: requests.exceptions.RequestException,
-        response_status: typing.Optional[int],
+        requests_side_effect: type[Exception],
+        response_status: int | None,
         expected_exception: type[Exception],
         instance: Mock,
-):
+) -> None:
     patched_get = mocker.patch("zeversolar.requests.get")
     patched_parser = mocker.patch("zeversolar.ZeverSolarParser")
     if response_status is None:
@@ -113,7 +114,7 @@ def test_get_data_exception(
     patched_parser.assert_not_called()
 
 
-def test_get_data_rejects_same_day_energy_drop(mocker: MockFixture, instance: Mock):
+def test_get_data_rejects_same_day_energy_drop(mocker: MockFixture, instance: Mock) -> None:
     """Reject a same-day drop in energy_today so HA total_increasing does not double-count."""
     mocker.patch("zeversolar.requests.get")
     patched_parser = mocker.patch("zeversolar.ZeverSolarParser")
@@ -142,7 +143,7 @@ def test_get_data_allows_legitimate_energy_reset(
     mocker: MockFixture,
     instance: Mock,
     new_datetime: datetime,
-):
+) -> None:
     """Allow energy_today to reset on a new day or when inverter clock wraps overnight."""
     mocker.patch("zeversolar.requests.get")
     patched_parser = mocker.patch("zeversolar.ZeverSolarParser")
@@ -160,13 +161,20 @@ def test_get_data_allows_legitimate_energy_reset(
     assert fake.instance._last_reported_datetime == new_datetime
 
 
-def test_get_data_retry_uses_delay(mocker: MockFixture, instance: Mock):
+def test_get_data_retry_uses_delay(mocker: MockFixture, instance: Mock) -> None:
     """get_data retry decorator waits between attempts instead of retrying immediately."""
     mocker.patch("zeversolar.requests.get")
     mocker.patch("zeversolar.ZeverSolarParser")
-    recorded_args: dict[str, typing.Any] = {}
+    recorded_args: dict[str, Any] = {}
 
-    def capture_retry(f, exceptions, tries, delay, *args, **kwargs):
+    def capture_retry(
+        f: Callable[[], Any],
+        exceptions: tuple[type[Exception], ...],
+        tries: int,
+        delay: int,
+        *args: Any,
+        **kwargs: Any,
+    ) -> Any:
         recorded_args["exceptions"] = exceptions
         recorded_args["tries"] = tries
         recorded_args["delay"] = delay

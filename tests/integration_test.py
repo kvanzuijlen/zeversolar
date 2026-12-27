@@ -46,8 +46,8 @@ import pytest
 def test_parse_multiple_zeversolar_hardware_version_strings(
         zeversolar_response: str,
         pac_tuple: tuple[int, ...],
-        energy_today_tuple: tuple[int, ...],
-):
+        energy_today_tuple: tuple[float, ...],
+) -> None:
     from zeversolar import ZeverSolarParser
     assert ZeverSolarParser(zeversolar_response).parse().pac == pac_tuple[0]
     assert ZeverSolarParser(zeversolar_response).parse().energy_today == energy_today_tuple[0]

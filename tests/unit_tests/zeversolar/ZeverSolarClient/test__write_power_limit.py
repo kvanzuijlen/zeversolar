@@ -20,7 +20,7 @@ def test_write_power_limit_endpoint_selection(
     instance: Mock,
     hardware_version: str | None,
     expected_endpoint: str,
-):
+) -> None:
     patched_post = mocker.patch("zeversolar.requests.post")
     from zeversolar import ZeverSolarClient
     fake = mocker.Mock(instance=instance)
@@ -44,7 +44,7 @@ def test_write_power_limit_endpoint_selection(
     )
 
 
-def test_write_power_limit_connection_closed_is_success(mocker: MockFixture, instance: Mock):
+def test_write_power_limit_connection_closed_is_success(mocker: MockFixture, instance: Mock) -> None:
     """Inverter closes TCP connection after processing — not an error."""
     patched_post = mocker.patch("zeversolar.requests.post")
     patched_post.side_effect = requests.exceptions.ConnectionError
@@ -70,7 +70,7 @@ def test_write_power_limit_exception(
     response_status: int | None,
     expected_exception: type[Exception],
     instance: Mock,
-):
+) -> None:
     patched_post = mocker.patch("zeversolar.requests.post")
     if response_status is None:
         patched_post.side_effect = [requests_side_effect]

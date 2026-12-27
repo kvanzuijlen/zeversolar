@@ -12,7 +12,7 @@ from pytest_mock import MockFixture
         ("0", 0.0),
     )
 )
-def test__leading_zero(string_value: str, expected_result: float):
+def test__leading_zero(string_value: str, expected_result: float) -> None:
     from zeversolar import ZeverSolarParser
 
     result = ZeverSolarParser._fix_leading_zero(string_value=string_value)
@@ -20,7 +20,7 @@ def test__leading_zero(string_value: str, expected_result: float):
     assert result == expected_result
 
 
-def test__leading_zero_invalid():
+def test__leading_zero_invalid() -> None:
     from zeversolar import ZeverSolarParser
 
     with pytest.raises(ValueError):
