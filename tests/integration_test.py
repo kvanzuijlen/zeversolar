@@ -37,6 +37,11 @@ import pytest
         (40, ),
         (3.85, ),
     ),
+    (
+        "1 1 EAB9615C0291 HPYDWNGFFHVHW8AX M10 15916-462R+15820-458R 02:03 21/06/2070 Error 1 BS300001015C0233 ZL 3000S 51 0.0 OK Error",
+        (51, ),
+        (0.0, ),
+    ),
 ))
 def test_parse_multiple_zeversolar_hardware_version_strings(
         zeversolar_response: str,

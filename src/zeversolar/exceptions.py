@@ -19,6 +19,12 @@ class ZeverSolarTimeout(ZeverSolarError, requests.exceptions.Timeout):
     """
 
 
+class ZeverSolarConnectionError(ZeverSolarError, requests.exceptions.ConnectionError):
+    """
+    Exception thrown when a connection error occurs (e.g. inverter unreachable at night)
+    """
+
+
 class ZeverSolarHTTPError(ZeverSolarError, requests.exceptions.HTTPError):
     """
     Exception thrown when an HTTP error occurs

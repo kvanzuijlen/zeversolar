@@ -6,7 +6,13 @@ from unittest.mock import call, Mock
 from pytest_mock import MockFixture
 
 from zeversolar import PowerMode
-from zeversolar.exceptions import ZeverSolarError, ZeverSolarTimeout, ZeverSolarHTTPNotFound, ZeverSolarHTTPError
+from zeversolar.exceptions import (
+    ZeverSolarConnectionError,
+    ZeverSolarError,
+    ZeverSolarHTTPError,
+    ZeverSolarHTTPNotFound,
+    ZeverSolarTimeout,
+)
 
 
 @pytest.mark.parametrize(
@@ -49,6 +55,11 @@ def test_ctrl_power(mocker: MockFixture, instance: Mock, power_mode: PowerMode, 
             requests.exceptions.Timeout,
             None,
             ZeverSolarTimeout,
+        ),
+        (
+            requests.exceptions.ConnectionError,
+            None,
+            ZeverSolarConnectionError,
         ),
         (
             requests.exceptions.HTTPError,

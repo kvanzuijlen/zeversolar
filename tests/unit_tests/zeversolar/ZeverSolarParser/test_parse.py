@@ -134,6 +134,24 @@ class ZeverSolarTestData:
             meter_status="ERROR",
         ),
     ),
+    (
+        "1 1 EAB9615C0291 HPYDWNGFFHVHW8AX M10 15916-462R+15820-458R 02:03 21/06/2070 Error 1 BS300001015C0233 ZL 3000S 51 0.0 OK Error",
+        ZeverSolarTestData(
+            wifi_enabled=True,
+            serial_or_registry_id="EAB9615C0291",
+            registry_key="HPYDWNGFFHVHW8AX",
+            hardware_version="M10",
+            software_version="15916-462R+15820-458R",
+            reported_datetime=datetime(year=2070, month=6, day=21, hour=2, minute=3),
+            communication_status="ERROR",
+            num_inverters=1,
+            serial_number="BS300001015C0233",
+            pac=51,
+            energy_today=0.0,
+            status="OK",
+            meter_status="ERROR",
+        ),
+    ),
 ))
 def test_parse(
         mocker: MockFixture,
@@ -224,6 +242,20 @@ def test_parse(
         ),
         (
             "1 1 EA3061888888 FGSJDHNXXXXXXXX M10 16B21-663R+16B21-658R 16:59 06/02/2023 Error 1 BS0004016666666 40 3.85 OK Unknown",
+            ZeverSolarInvalidData,
+            None,
+            False,
+            True,
+        ),
+        (
+            "1 1 EA3061888888 FGSJDHNXXXXXXXX M10 16B21-663R+16B21-658R 16:59 06/02/2023 Error 1",
+            ZeverSolarInvalidData,
+            None,
+            False,
+            True,
+        ),
+        (
+            "1 1 EA3061888888 FGSJDHNXXXXXXXX M10 16B21-663R+16B21-658R 16:59 06/02/2023 Error 1 BS0004016666666 40 3.85 OK",
             ZeverSolarInvalidData,
             None,
             False,

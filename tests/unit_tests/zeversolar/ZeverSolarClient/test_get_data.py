@@ -1,3 +1,4 @@
+from datetime import datetime
 import pytest
 import requests
 import typing
@@ -5,7 +6,15 @@ from unittest.mock import Mock, call
 
 from pytest_mock import MockFixture
 
-from zeversolar import ZeverSolarError, ZeverSolarTimeout, ZeverSolarHTTPNotFound, ZeverSolarHTTPError
+from zeversolar import (
+    ZeverSolarConnectionError,
+    ZeverSolarError,
+    ZeverSolarHTTPError,
+    ZeverSolarHTTPNotFound,
+    ZeverSolarInvalidData,
+    ZeverSolarTimeout,
+    kWh,
+)
 
 
 def test_get_data(mocker: MockFixture, instance: Mock):
@@ -57,6 +66,11 @@ def test_get_data_caches_hardware_version(mocker: MockFixture, instance: Mock):
             ZeverSolarTimeout,
         ),
         (
+            requests.exceptions.ConnectionError,
+            None,
+            ZeverSolarConnectionError,
+        ),
+        (
             requests.exceptions.HTTPError,
             404,
             ZeverSolarHTTPNotFound,
@@ -97,4 +111,73 @@ def test_get_data_exception(
         ),
     ])
     patched_parser.assert_not_called()
+
+
+def test_get_data_rejects_same_day_energy_drop(mocker: MockFixture, instance: Mock):
+    """Reject a same-day drop in energy_today so HA total_increasing does not double-count."""
+    mocker.patch("zeversolar.requests.get")
+    patched_parser = mocker.patch("zeversolar.ZeverSolarParser")
+    patched_parser.return_value.parse.return_value.reported_datetime = datetime(2023, 2, 2, 14, 1)
+    patched_parser.return_value.parse.return_value.energy_today = kWh(0.0)
+    from zeversolar import ZeverSolarClient
+    fake = mocker.Mock(instance=instance)
+    fake.instance._last_reported_datetime = datetime(2023, 2, 2, 14, 0)
+    fake.instance._last_energy_today = kWh(12.5)
+
+    with pytest.raises(ZeverSolarInvalidData):
+        ZeverSolarClient.get_data(self=fake.instance)
+
+    assert fake.instance._last_energy_today == kWh(12.5)
+    assert fake.instance._last_reported_datetime == datetime(2023, 2, 2, 14, 0)
+
+
+@pytest.mark.parametrize(
+    argnames="new_datetime",
+    argvalues=(
+        datetime(2023, 2, 3, 7, 0),   # next calendar day reset
+        datetime(2023, 2, 2, 7, 0),   # time moved backwards (e.g. stuck date overnight)
+    ),
+)
+def test_get_data_allows_legitimate_energy_reset(
+    mocker: MockFixture,
+    instance: Mock,
+    new_datetime: datetime,
+):
+    """Allow energy_today to reset on a new day or when inverter clock wraps overnight."""
+    mocker.patch("zeversolar.requests.get")
+    patched_parser = mocker.patch("zeversolar.ZeverSolarParser")
+    patched_parser.return_value.parse.return_value.reported_datetime = new_datetime
+    patched_parser.return_value.parse.return_value.energy_today = kWh(0.0)
+    from zeversolar import ZeverSolarClient
+    fake = mocker.Mock(instance=instance)
+    fake.instance._last_reported_datetime = datetime(2023, 2, 2, 18, 0)
+    fake.instance._last_energy_today = kWh(12.5)
+
+    result = ZeverSolarClient.get_data(self=fake.instance)
+
+    assert result is patched_parser.return_value.parse.return_value
+    assert fake.instance._last_energy_today == kWh(0.0)
+    assert fake.instance._last_reported_datetime == new_datetime
+
+
+def test_get_data_retry_uses_delay(mocker: MockFixture, instance: Mock):
+    """get_data retry decorator waits between attempts instead of retrying immediately."""
+    mocker.patch("zeversolar.requests.get")
+    mocker.patch("zeversolar.ZeverSolarParser")
+    recorded_args: dict[str, typing.Any] = {}
+
+    def capture_retry(f, exceptions, tries, delay, *args, **kwargs):
+        recorded_args["exceptions"] = exceptions
+        recorded_args["tries"] = tries
+        recorded_args["delay"] = delay
+        return f()
+
+    mocker.patch("retry.api.__retry_internal", capture_retry)
+    from zeversolar import ZeverSolarClient
+
+    ZeverSolarClient.get_data(self=instance)
+
+    assert recorded_args["exceptions"] == (ZeverSolarTimeout, ZeverSolarInvalidData)
+    assert recorded_args["tries"] == 3
+    assert recorded_args["delay"] == 1
 
