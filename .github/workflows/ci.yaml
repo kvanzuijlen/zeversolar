@@ -48,3 +48,25 @@ jobs:
             pr-number.txt
             pr-base.txt
             pr-head.txt
+
+  test-matrix:
+    name: Test Python ${{ matrix.python-version }}
+    env:
+      POETRY_VERSION: 2.4.1 # renovate: datasource=github-tags depName=python-poetry/poetry
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install poetry
+        run: pipx install poetry==${{ env.POETRY_VERSION }}
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: poetry
+      - run: poetry install
+      - run: poetry run mypy src
+      - run: poetry run pytest tests/
