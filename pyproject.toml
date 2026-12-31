@@ -1,6 +1,6 @@
 [project]
 name = "zeversolar"
-version = "0.5.0"
+version = "0.5.1"
 description = "Simple Python wrapper for the local CGI provided by ZeverSolar."
 readme = "README.md"
 license = "Apache-2.0"

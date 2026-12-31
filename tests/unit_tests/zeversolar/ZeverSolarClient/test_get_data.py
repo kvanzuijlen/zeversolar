@@ -8,6 +8,7 @@ from unittest.mock import Mock, call
 from pytest_mock import MockFixture
 
 from zeversolar import (
+    Watt,
     ZeverSolarConnectionError,
     ZeverSolarError,
     ZeverSolarHTTPError,
@@ -114,22 +115,28 @@ def test_get_data_exception(
     patched_parser.assert_not_called()
 
 
-def test_get_data_rejects_same_day_energy_drop(mocker: MockFixture, instance: Mock) -> None:
-    """Reject a same-day drop in energy_today so HA total_increasing does not double-count."""
+def test_get_data_clamps_same_day_energy_drop_and_keeps_live_power(
+    mocker: MockFixture,
+    instance: Mock,
+) -> None:
+    """Clamp a same-day drop in energy_today to the last accepted value while keeping live pac."""
     mocker.patch("zeversolar.requests.get")
     patched_parser = mocker.patch("zeversolar.ZeverSolarParser")
     patched_parser.return_value.parse.return_value.reported_datetime = datetime(2023, 2, 2, 14, 1)
     patched_parser.return_value.parse.return_value.energy_today = kWh(0.0)
+    patched_parser.return_value.parse.return_value.pac = Watt(1500)
     from zeversolar import ZeverSolarClient
     fake = mocker.Mock(instance=instance)
     fake.instance._last_reported_datetime = datetime(2023, 2, 2, 14, 0)
     fake.instance._last_energy_today = kWh(12.5)
 
-    with pytest.raises(ZeverSolarInvalidData):
-        ZeverSolarClient.get_data(self=fake.instance)
+    result = ZeverSolarClient.get_data(self=fake.instance)
 
+    assert result is patched_parser.return_value.parse.return_value
+    assert result.energy_today == kWh(12.5)
+    assert result.pac == Watt(1500)
     assert fake.instance._last_energy_today == kWh(12.5)
-    assert fake.instance._last_reported_datetime == datetime(2023, 2, 2, 14, 0)
+    assert fake.instance._last_reported_datetime == datetime(2023, 2, 2, 14, 1)
 
 
 @pytest.mark.parametrize(
