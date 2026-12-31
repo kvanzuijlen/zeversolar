@@ -247,10 +247,11 @@ class ZeverSolarClient:
             and data.reported_datetime.date() == self._last_reported_datetime.date()
             and data.energy_today < self._last_energy_today
         ):
-            raise ZeverSolarInvalidData()
+            data.energy_today = self._last_energy_today
+        else:
+            self._last_energy_today = data.energy_today
 
         self._last_reported_datetime = data.reported_datetime
-        self._last_energy_today = data.energy_today
         self._hardware_version = data.hardware_version
         return data
 

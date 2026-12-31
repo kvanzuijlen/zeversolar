@@ -6,7 +6,7 @@
 # separate terms of service, privacy policy, and support
 # documentation.
 
-name: Publish to PyPi
+name: Publish to PyPI
 
 on:
   release:
@@ -21,6 +21,9 @@ jobs:
       POETRY_VERSION: 2.5.4 # renovate: datasource=github-tags depName=python-poetry/poetry
 
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -35,5 +38,5 @@ jobs:
       run: poetry install
     - name: Build package
       run: poetry build
-    - name: Publish package
-      run: poetry publish --username ${{ secrets.PYPI_USER }} --password ${{ secrets.PYPI_PASSWORD }}
+    - name: Publish package to PyPI
+      uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
