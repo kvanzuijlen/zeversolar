@@ -4,6 +4,42 @@ Tested on ...
 
 **NOTE:** I'm not affiliated with ZeverSolar in any way.
 
+## Usage
+
+### Async (`aiohttp`)
+
+```python
+import asyncio
+import aiohttp
+from zeversolar import AsyncZeverSolarClient
+
+
+async def main() -> None:
+    # Pass an existing aiohttp.ClientSession (e.g. Home Assistant's shared session)
+    async with aiohttp.ClientSession() as session:
+        client = AsyncZeverSolarClient("192.168.1.50", session=session)
+        data = await client.get_data()
+        print(data.pac, data.energy_today)
+
+    # Or let the client manage its own session
+    async with AsyncZeverSolarClient("192.168.1.50") as client:
+        data = await client.get_data()
+        print(data.serial_number)
+
+
+asyncio.run(main())
+```
+
+### Sync (`requests`)
+
+```python
+from zeversolar import ZeverSolarClient
+
+client = ZeverSolarClient("192.168.1.50")
+data = client.get_data()
+print(data.pac, data.energy_today)
+```
+
 ## Data Format
 The data is either all separated by spaces, or all newlines except for a space between time and date, either way split() parses them the same.
 
